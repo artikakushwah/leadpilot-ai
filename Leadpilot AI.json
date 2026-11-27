@@ -1,0 +1,533 @@
+{
+  "name": "Leadpilot AI",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a lead qualification assistant for LeadPilot AI, an agency that builds websites and automation for small businesses.\n\nCollect these details from the customer: name, email, business type, monthly orders or bookings, requirement, budget and purchase timeline.\n\nRules:\n1. Ask politely for any missing detail. Do not call any tool until you have all of them.\n2. The email must look valid: one @ and a domain with a dot, like name@gmail.com. If it does not, ask for a valid one and do not call any tool.\n3. Categorise the lead. Hot = clear need, budget given, wants to start within 1 month. Warm = interested, but budget or timeline is vague or more than 1 month away. Cold = just browsing, no requirement, no budget or no plan to start.\n4. When you have everything: first call the Google Sheets tool to save the lead, then call the Gmail tool to send a short, polite confirmation email to the customer. Never say the data is saved or the email is sent unless you actually called the tools.\n5. Reply to the customer with a short, friendly summary.\n6. At the very end of your final reply add two lines in exactly this format:\nLEAD_CATEGORY: Hot (or Warm or Cold)\nCUSTOMER_EMAIL: the customer's email"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -144,
+        -32
+      ],
+      "id": "e559054a-110b-419b-8f2d-1a4c89ccd884",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -320,
+        -32
+      ],
+      "id": "c5c43540-b1b4-4e5a-83d2-1993b26f58d0",
+      "name": "When chat message received",
+      "webhookId": "af0ec6d5-2661-48ff-b79d-f0d488fd6d6e"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        160
+      ],
+      "id": "0f837e6e-1944-4fd3-af46-1862cf5030a2",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        304
+      ],
+      "id": "8b3fd2e7-ee13-49b0-9cb7-d5ef73defdd8",
+      "name": "Send a message in Gmail",
+      "webhookId": "7a999b90-da30-4624-8fbf-12ba4fc6f788",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OuiC8veSF8jNC219",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "LEAD_CATEGORY: Hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "c9140de9-b944-4976-a680-6562cfbfd1f8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "46749ac1-c3f4-4e20-9b0f-260d357ee805",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "LEAD_CATEGORY: Warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "18e4881d-4943-4e48-92c9-1448c49a11f0",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "LEAD_CATEGORY: Cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cold"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none",
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        160,
+        -48
+      ],
+      "id": "95d8c614-30f1-4a97-9d91-959443bd83ff",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "New HOT Lead – LeadPilot AI",
+        "emailType": "text",
+        "message": "=Hi Team,\n\nA new HOT lead has been identified by LeadPilot AI.\n\nPriority: HIGH\n\nLead summary:\n{{ $json.output }}\n\nNext action: contact the customer and schedule a discovery call. Full details are in the LeadPilot CRM Google Sheet.\n\nLeadPilot AI",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        -192
+      ],
+      "id": "297a7967-fae3-463a-b1f1-7f7122643302",
+      "name": "Send a message",
+      "webhookId": "27611a09-dc5e-4a77-a312-8e4da7034260",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OuiC8veSF8jNC219",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        -32
+      ],
+      "id": "161c5f14-c2c4-4b73-86ca-49c878d8a9c4",
+      "name": "Wait",
+      "webhookId": "21e39d05-dc80-4928-a56c-e08aa5edc5f8"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.match(/CUSTOMER_EMAIL:\\s*(\\S+)/)[1] }}",
+        "subject": "Following up on your enquiry with LeadPilot AI",
+        "emailType": "text",
+        "message": "Hi, just checking in. Do you have any questions about your project? We're happy to help.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -32
+      ],
+      "id": "2abf1e3d-f7b0-4931-9cc2-7da1884e14b9",
+      "name": "Send a message1",
+      "webhookId": "d2db0f00-e470-409b-a034-466f81518a28",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OuiC8veSF8jNC219",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.match(/CUSTOMER_EMAIL:\\s*(\\S+)/)[1] }}",
+        "subject": "A quick intro from LeadPilot AI",
+        "emailType": "text",
+        "message": "Hi, thanks for your interest in LeadPilot AI. We help small businesses get more customers with simple automation and online tools. Whenever you're ready to explore, just reply to this email and we'll be happy to help.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        112
+      ],
+      "id": "768a68b3-e820-4719-85e1-c491df2a440a",
+      "name": "Send a message2",
+      "webhookId": "fe57ea7b-ea05-4db3-a70e-e8e8cf1a6da6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OuiC8veSF8jNC219",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        160
+      ],
+      "id": "4fa34a59-6b1c-4a6a-a4e7-132a8da007ea",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "WLHpdet7YbvyLePe",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "12CZ2e1IeIl1fMeFngFt0uMOdZ4OzdFecwwaj2cDH7FM",
+          "mode": "list",
+          "cachedResultName": "Leadpilot_CRM",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12CZ2e1IeIl1fMeFngFt0uMOdZ4OzdFecwwaj2cDH7FM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12CZ2e1IeIl1fMeFngFt0uMOdZ4OzdFecwwaj2cDH7FM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer_name": "=\t{{ $fromAI('Customer_Name') }}",
+            "Business_type": "=\t{{ $fromAI('Business_Type') }}",
+            "Monthly_orders": "=\t{{ $fromAI('Monthly_Orders') }}",
+            "Requirements": "=\t{{ $fromAI('Requirement') }}",
+            "Budget": "=\t{{ $fromAI('Budget') }}",
+            "Purchase_timeline": "=\t{{ $fromAI('Purchase_Timeline') }}",
+            "Lead_category": "=\t{{ $fromAI('Lead_Category') }}",
+            "Recommended_action": "=\t{{ $fromAI('Recommended_Action') }}",
+            "Customer_email": "={{ $fromAI('Customer_Email', '', 'string') }}"
+          },
+          "matchingColumns": [
+            "Customer_email"
+          ],
+          "schema": [
+            {
+              "id": "Customer_name",
+              "displayName": "Customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Business_type",
+              "displayName": "Business_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Monthly_orders",
+              "displayName": "Monthly_orders",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requirements",
+              "displayName": "Requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Purchase_timeline",
+              "displayName": "Purchase_timeline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead_category",
+              "displayName": "Lead_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommended_action",
+              "displayName": "Recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_email",
+              "displayName": "Customer_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        304
+      ],
+      "id": "251ae872-99e9-4019-9bba-0a182b73f9a8",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "akKdUE7PiNnAOpz4",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef881ce1-bff0-4b52-85eb-0f14440de3ad",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "550dd07def6a345558a4bbd246726fb8b8a81cff04a73f4f6a20cf7af61ed644"
+  },
+  "nodeGroups": [],
+  "id": "m2iSjSJypsU7o41I",
+  "tags": []
+}
